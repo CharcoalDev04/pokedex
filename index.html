@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokédex — สารานุกรมโปเกมอน (PokéAPI Live)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='18' fill='%23ef4444'/%3E%3Cpath d='M2 20h36a18 18 0 0 1-36 0z' fill='%23f8fafc'/%3E%3Crect x='2' y='18.2' width='36' height='3.6' fill='%230f172a'/%3E%3Ccircle cx='20' cy='20' r='6' fill='%230f172a'/%3E%3Ccircle cx='20' cy='20' r='3.4' fill='%23f8fafc'/%3E%3C/svg%3E" />
+  <meta name="description" content="เว็บ Pokédex ภาษาไทยและอังกฤษ ดึงข้อมูลสดจาก PokéAPI ครบทุก Gen 1–9 พร้อมรูป Official Artwork, Shiny Mode, สายวิวัฒนาการ, เสียงร้อง, ตารางแพ้ทาง และเปรียบเทียบค่าพลัง" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28">
+            <circle cx="20" cy="20" r="18" fill="#ef4444" />
+            <path d="M2 20h36a18 18 0 0 1-36 0z" fill="#f8fafc" />
+            <rect x="2" y="18.2" width="36" height="3.6" fill="#0f172a" />
+            <circle cx="20" cy="20" r="6" fill="#0f172a" />
+            <circle cx="20" cy="20" r="3.4" fill="#f8fafc" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Pokédex</h1>
+          <p id="statusSubtitle" class="brand-subtitle">กำลังเชื่อมต่อ PokéAPI...</p>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="เครื่องมือด่วน">
+        <button id="shinyToggleBtn" type="button" class="btn btn-chip" title="สลับโหมดสี Shiny" aria-pressed="false">
+          <span aria-hidden="true">✨</span>
+          <span class="hide-mobile">Shiny</span>
+        </button>
+        <button id="randomBtn" type="button" class="btn btn-chip" title="สุ่มโปเกมอน">
+          <span aria-hidden="true">🎲</span>
+          <span class="hide-mobile">สุ่ม</span>
+        </button>
+        <button id="compareOpenBtn" type="button" class="btn btn-chip" title="เปรียบเทียบค่าพลัง">
+          <span aria-hidden="true">⚖️</span>
+          <span class="hide-mobile">เปรียบเทียบ</span>
+        </button>
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" title="สลับธีม Light / Dark" aria-label="สลับธีม">
+          <span id="themeIcon" aria-hidden="true">☀️</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Offline / Error Banner -->
+    <div id="errorBanner" class="alert-banner hidden" role="alert">
+      <span id="errorMessage">ไม่สามารถเชื่อมต่อ PokéAPI ได้ในขณะนี้</span>
+      <button id="retryBtn" type="button" class="btn btn-small">ลองใหม่</button>
+    </div>
+
+    <!-- Search & Filters -->
+    <section class="toolbar" aria-label="ค้นหาและตัวกรอง">
+      <div class="toolbar-row">
+        <div class="search-box">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="search-icon" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" />
+            <path d="M13.5 13.5L17 17" stroke-linecap="round" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="ค้นหาชื่อภาษาอังกฤษ หรือหมายเลข เช่น #025, charizard, lucario..." autocomplete="off" />
+        </div>
+
+        <div class="toolbar-controls">
+          <button id="favFilterBtn" type="button" class="btn btn-chip" aria-pressed="false">
+            <span id="favFilterIcon" aria-hidden="true">♡</span>
+            <span>ตัวโปรด</span>
+            <span id="favCountBadge" class="badge-count">0</span>
+          </button>
+
+          <select id="genSelect" class="select-input" aria-label="เลือก Generation">
+            <option value="all">ทุก Gen (1–9)</option>
+            <option value="1">Gen 1 • Kanto (1–151)</option>
+            <option value="2">Gen 2 • Johto (152–251)</option>
+            <option value="3">Gen 3 • Hoenn (252–386)</option>
+            <option value="4">Gen 4 • Sinnoh (387–493)</option>
+            <option value="5">Gen 5 • Unova (494–649)</option>
+            <option value="6">Gen 6 • Kalos (650–721)</option>
+            <option value="7">Gen 7 • Alola (722–809)</option>
+            <option value="8">Gen 8 • Galar (810–905)</option>
+            <option value="9">Gen 9 • Paldea (906–1025)</option>
+          </select>
+
+          <select id="sortSelect" class="select-input" aria-label="เรียงลำดับ">
+            <option value="id-asc">#0001 → #1025</option>
+            <option value="id-desc">#1025 → #0001</option>
+            <option value="name-asc">ชื่อ A → Z</option>
+            <option value="name-desc">ชื่อ Z → A</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Type Filter Strip -->
+      <div id="typeFilterStrip" class="type-strip" role="tablist" aria-label="กรองตามธาตุ"></div>
+    </section>
+
+    <!-- Results Summary -->
+    <div class="results-bar">
+      <p id="resultSummary" class="result-text">กำลังเตรียมรายการโปเกมอน...</p>
+      <button id="resetFiltersBtn" type="button" class="link-btn hidden">ล้างตัวกรองทั้งหมด</button>
+    </div>
+
+    <!-- Pokemon Grid -->
+    <section id="pokedexGrid" class="pokedex-grid" aria-label="รายการโปเกมอน"></section>
+
+    <!-- Load More -->
+    <div id="loadMoreWrap" class="load-more-wrap hidden">
+      <button id="loadMoreBtn" type="button" class="btn btn-primary">
+        โหลดเพิ่มอีก 24 ตัว
+      </button>
+      <p id="loadMoreHint" class="load-more-hint"></p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon" aria-hidden="true">🔍</div>
+      <h2>ไม่พบโปเกมอนที่ค้นหา</h2>
+      <p>ลองเปลี่ยนคำค้นหา เลือก Gen อื่น หรือกดล้างตัวกรอง</p>
+      <button id="emptyResetBtn" type="button" class="btn btn-primary">แสดงโปเกมอนทั้งหมด</button>
+    </div>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div id="modalHero" class="modal-hero">
+        <div class="modal-hero-top">
+          <div class="modal-title-group">
+            <div class="modal-meta-row">
+              <span id="modalNumber" class="meta-pill">#0001</span>
+              <span id="modalGen" class="meta-text">Gen 1 • Kanto</span>
+              <span id="modalShinyBadge" class="meta-pill shiny-pill hidden">✨ Shiny</span>
+            </div>
+            <h2 id="modalTitle" class="modal-title">Bulbasaur</h2>
+            <p id="modalGenus" class="modal-subtitle">Seed Pokémon</p>
+            <div id="modalTypes" class="modal-types"></div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="modalCryBtn" type="button" class="btn btn-icon" title="ฟังเสียงร้อง" aria-label="ฟังเสียงร้อง">🔊</button>
+            <button id="modalFavBtn" type="button" class="btn btn-icon" title="เพิ่มเป็นตัวโปรด" aria-label="เพิ่มเป็นตัวโปรด">♡</button>
+            <button id="modalShinyBtn" type="button" class="btn btn-icon" title="สลับสี Shiny" aria-label="สลับสี Shiny">✨</button>
+            <button id="modalCloseBtn" type="button" class="btn btn-icon" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง">✕</button>
+          </div>
+        </div>
+
+        <div class="modal-hero-art">
+          <button id="prevPokeBtn" type="button" class="btn btn-chip nav-btn" aria-label="โปเกมอนก่อนหน้า">← ก่อนหน้า</button>
+          <div id="modalArtWrap" class="hero-art-box">
+            <img id="modalArtwork" src="" alt="" class="hero-artwork" />
+          </div>
+          <button id="nextPokeBtn" type="button" class="btn btn-chip nav-btn" aria-label="โปเกมอนถัดไป">ถัดไป →</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="detail-tabs" role="tablist">
+        <button data-tab="about" class="detail-tab active" role="tab" aria-selected="true">ข้อมูลทั่วไป</button>
+        <button data-tab="stats" class="detail-tab" role="tab" aria-selected="false">ค่าพลัง (Stats)</button>
+        <button data-tab="evolution" class="detail-tab" role="tab" aria-selected="false">วิวัฒนาการ</button>
+        <button data-tab="matchups" class="detail-tab" role="tab" aria-selected="false">แพ้ทาง / ชนะทาง</button>
+      </div>
+
+      <!-- Tab Panels -->
+      <div class="modal-body">
+        <div id="tab-about" class="tab-panel">
+          <p id="modalDesc" class="desc-box"></p>
+          <div class="info-grid">
+            <div class="info-card">
+              <span class="info-label">ส่วนสูง</span>
+              <span id="modalHeight" class="info-value">-</span>
+            </div>
+            <div class="info-card">
+              <span class="info-label">น้ำหนัก</span>
+              <span id="modalWeight" class="info-value">-</span>
+            </div>
+            <div class="info-card">
+              <span class="info-label">ค่า XP พื้นฐาน</span>
+              <span id="modalBaseExp" class="info-value">-</span>
+            </div>
+            <div class="info-card">
+              <span class="info-label">พลังรวม (BST)</span>
+              <span id="modalBST" class="info-value">-</span>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="sub-box">
+              <h3 class="sub-title">ความสามารถ (Abilities)</h3>
+              <div id="modalAbilities" class="chip-list"></div>
+            </div>
+            <div class="sub-box">
+              <h3 class="sub-title">ท่าตัวอย่าง (Moves)</h3>
+              <div id="modalMoves" class="chip-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-stats" class="tab-panel hidden">
+          <div class="stats-layout">
+            <div id="statBarsContainer" class="stat-bars"></div>
+            <div class="radar-box">
+              <canvas id="statRadarCanvas" width="260" height="240"></canvas>
+              <span class="radar-caption">แผนภูมิเรดาร์ค่าพลังพื้นฐาน</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-evolution" class="tab-panel hidden">
+          <div id="evolutionContainer" class="evo-container"></div>
+        </div>
+
+        <div id="tab-matchups" class="tab-panel hidden">
+          <div class="matchup-box">
+            <h3 class="sub-title danger">แพ้ทาง (รับความเสียหาย 2× / 4×)</h3>
+            <div id="weaknessList" class="chip-list"></div>
+          </div>
+          <div class="matchup-box">
+            <h3 class="sub-title success">ต้านทาน (รับความเสียหาย 0.5× / 0.25×)</h3>
+            <div id="resistList" class="chip-list"></div>
+          </div>
+          <div class="matchup-box">
+            <h3 class="sub-title">ไม่รับผล (0× Immune)</h3>
+            <div id="immuneList" class="chip-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compareModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+    <div class="modal-panel modal-panel-sm">
+      <div class="compare-header">
+        <div>
+          <h2 id="compareTitle">⚖️ เปรียบเทียบค่าพลังโปเกมอน</h2>
+          <p class="modal-subtitle">เลือกโปเกมอน 2 ตัวจากทั้ง 1,025 ตัวเพื่อเปรียบเทียบ Base Stats</p>
+        </div>
+        <button id="compareCloseBtn" type="button" class="btn btn-icon" aria-label="ปิดหน้าเปรียบเทียบ">✕</button>
+      </div>
+
+      <div class="compare-selects">
+        <label class="compare-field">
+          <span>โปเกมอนตัวที่ 1</span>
+          <select id="compareSelectA" class="select-input"></select>
+        </label>
+        <label class="compare-field">
+          <span>โปเกมอนตัวที่ 2</span>
+          <select id="compareSelectB" class="select-input"></select>
+        </label>
+      </div>
+
+      <div id="compareBody" class="compare-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      ข้อมูลสดจาก <a href="https://pokeapi.co/" target="_blank" rel="noopener noreferrer">PokéAPI</a> • Built with HTML, Vanilla CSS &amp; JavaScript
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
